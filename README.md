@@ -1,5 +1,5 @@
 
-![EXPLICIT CREA Logo](./assets/logo.png)
+![EXPLICIT CREA Logo](./assets/Logos/logo.png)
 
 **EXPLICIT CREA** WebSite Vitrine.
 
