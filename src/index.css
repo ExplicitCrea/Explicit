@@ -101,3 +101,14 @@ button {
   overflow: hidden; clip: rect(0, 0, 0, 0);
   white-space: nowrap; border: 0;
 }
+
+/* Page 404 : le contenu occupe la hauteur de l'écran, le footer reste en bas */
+.app-container:has(> main.not-found) {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.app-container > main.not-found {
+  flex: 1;
+}

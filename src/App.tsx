@@ -17,7 +17,12 @@ import SnakePage from './pages/Snake/SnakePage';
 import { ACTIVE_THEME, ACTIVE_LOGO, applyThemeToDom } from './config/themes';
 
 const App: React.FC = () => {
-  const [loading, setLoading] = useState(true);
+  // Le loader ne sert qu'à l'accueil, et seulement à la première visite de la session.
+  const INTRO_KEY = 'explicit-intro-seen';
+  const showIntro = window.location.pathname === '/' && (() => {
+    try { return sessionStorage.getItem(INTRO_KEY) !== '1'; } catch { return true; }
+  })();
+  const [loading, setLoading] = useState(showIntro);
   const [startExit, setStartExit] = useState(false);
   const [isFairyEnabled, setIsFairyEnabled] = useState(false);
   const [gridOffset, setGridOffset] = useState(0);
@@ -39,12 +44,15 @@ const App: React.FC = () => {
   }, []);
 
   useEffect(() => {
+    if (!showIntro) return;
+
     let isMounted = true;
     let finished = false;
 
     const handleLoad = () => {
       if (finished || !isMounted) return;
       finished = true;
+      try { sessionStorage.setItem(INTRO_KEY, '1'); } catch { /* navigation privée */ }
       setStartExit(true);
       setTimeout(() => {
         if (isMounted) setLoading(false);
@@ -65,7 +73,7 @@ const App: React.FC = () => {
       clearTimeout(minTimer);
       clearTimeout(safetyTimer);
     };
-  }, []);
+  }, [showIntro]);
 
   const triggerFairyDust = () => {
     setIsFairyEnabled(!isFairyEnabled);
@@ -135,7 +143,7 @@ const App: React.FC = () => {
           <Route path="/services/:slug" element={<ServicePage />} />
           <Route path="*" element={<>
             <Seo path="/404" title="Page introuvable" description="Cette page n'existe pas ou a été déplacée." noindex />
-            <main style={{ minHeight: '60vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '24px', padding: '120px 24px', textAlign: 'center' }}>
+            <main className="main-content not-found" style={{ minHeight: '60vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '24px', padding: '120px 24px', textAlign: 'center' }}>
               <h1 style={{ fontSize: '2.5rem', margin: 0 }}>Page introuvable</h1>
               <p style={{ color: 'var(--text-secondary)', margin: 0 }}>Cette page n'existe pas ou a été déplacée.</p>
               <Link to="/" className="btn-primary" style={{ padding: '12px 28px', borderRadius: '999px', background: '#fff', color: '#111', textDecoration: 'none', fontWeight: 600 }}>Retour à l'accueil</Link>

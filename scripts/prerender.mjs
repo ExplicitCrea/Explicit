@@ -12,6 +12,8 @@ const PROJECTS = JSON.parse(readFileSync('src/data/projects.json', 'utf8'));
 const TODAY = new Date().toISOString().slice(0, 10);
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+// Loader de secours : identique à celui de React (App.tsx) pour que le passage soit invisible.
+const LOADER = `<div class="loader-container"><div class="loader-content"><img src="/loader-logo.png" alt="EXPLICIT CREA" class="loader-logo-pre" /><div class="loader-bar-container"><div class="loader-bar-fill"></div></div></div></div>`;
 
 const SERVICES = [
   ['Montage YouTube', "Un montage à fort impact pour une rétention d'audience maximale."],
@@ -157,7 +159,7 @@ for (const r of ROUTES) {
   for (const ld of [].concat(r.jsonld || [])) {
     html = html.replace('</head>', `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>\n  </head>`);
   }
-  html = html.replace(/<div id="root">[\s\S]*?<\/div>\s*(?=<\/body>|<script)/, `<div id="root">${r.body}</div>\n    `);
+  html = html.replace(/<div id="root">[\s\S]*?<\/div>\s*(?=<\/body>|<script)/, `<div id="root">${LOADER}${r.body}</div>\n    `);
   mkdirSync(dirname(join(DIST, r.file)), { recursive: true });
   writeFileSync(join(DIST, r.file), html);
   console.log(`prerender: ${r.path} -> dist/${r.file}`);

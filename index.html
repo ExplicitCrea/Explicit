@@ -4,6 +4,28 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#404040" />
+    <meta name="color-scheme" content="dark" />
+    <script>
+      (function () {
+        var skip = window.location.pathname !== '/';
+        try { skip = skip || sessionStorage.getItem('explicit-intro-seen') === '1'; } catch (e) {}
+        if (skip) document.documentElement.className = 'no-intro';
+      })();
+    </script>
+    <style>
+      html, body { margin: 0; background: #161618; }
+      .no-intro #root > *:not(.app-container) { display: none; }
+      .loader-container { height: 100vh; width: 100vw; display: flex; justify-content: center; align-items: center; background: #0a0a0a; position: fixed; top: 0; left: 0; z-index: 10000; transition: opacity 0.6s ease, visibility 0.6s; }
+      .loader-content { display: flex; flex-direction: column; align-items: center; gap: 30px; }
+      .loader-logo-pre { width: 250px; height: auto; filter: drop-shadow(0 0 20px rgba(176, 96, 255, 0.3)); animation: logoPulse 2s ease-in-out infinite; }
+      .loader-bar-container { width: 200px; height: 2px; background: rgba(255, 255, 255, 0.05); border-radius: 10px; overflow: hidden; position: relative; }
+      .loader-bar-fill { position: absolute; top: 0; left: 0; height: 100%; width: 0%; background: linear-gradient(90deg, #634EFF, #30DD69); animation: progressWait 10s linear forwards; }
+      @keyframes progressWait { 0% { width: 0%; } 100% { width: 90%; } }
+      @keyframes logoPulse {
+        0%, 100% { transform: scale(1); filter: drop-shadow(0 0 20px rgba(176, 96, 255, 0.2)); }
+        50% { transform: scale(1.05); filter: drop-shadow(0 0 40px rgba(76, 255, 143, 0.4)); }
+      }
+    </style>
     <link rel="icon" type="image/x-icon" href="/favicon.ico" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -103,16 +125,14 @@
     <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-N76Z8DMR"
     height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     <div id="root">
-      <!-- Contenu de secours visible sans JavaScript (remplacé au chargement de React) -->
-      <main style="max-width:760px;margin:15vh auto;padding:0 24px;font-family:system-ui,sans-serif;color:#eee;background:#111">
-        <h1>Explicit Crea, agence de création audiovisuelle</h1>
-        <p>Montage vidéo, motion design, 3D, VFX, branding, sound design et stream packs pour marques, créateurs de contenu et événements.</p>
-        <nav>
-          <a href="/qui-sommes-nous" style="color:#ccc">Qui sommes-nous</a> ·
-          <a href="/aide" style="color:#ccc">FAQ</a> ·
-          <a href="/mentions-legales" style="color:#ccc">Mentions légales</a>
-        </nav>
-      </main>
+      <div class="loader-container">
+        <div class="loader-content">
+          <img src="/loader-logo.png" alt="EXPLICIT CREA" class="loader-logo-pre" />
+          <div class="loader-bar-container">
+            <div class="loader-bar-fill"></div>
+          </div>
+        </div>
+      </div>
     </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

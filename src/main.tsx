@@ -4,6 +4,8 @@ import './index.css'
 import App from './App.tsx'
 import { Analytics } from '@vercel/analytics/react'
 
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <Analytics />
