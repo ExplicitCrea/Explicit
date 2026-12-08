@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Atelier</title>
+<link rel="stylesheet" href="popup.css">
+</head>
+<body>
+<main class="popup">
+  <header class="top">
+    <div class="brand"><span class="mark" aria-hidden="true">A</span><div><b>Atelier</b><small id="agency">Explicit Crea</small></div></div>
+    <nav class="tools">
+      <button id="refresh" class="icon" title="Actualiser" aria-label="Actualiser"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5"/></svg></button>
+      <button id="open" class="icon" title="Ouvrir Atelier" aria-label="Ouvrir Atelier"><svg viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></svg></button>
+      <button id="gear" class="icon" title="Réglages" aria-label="Réglages"><svg viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg></button>
+    </nav>
+  </header>
+
+  <section id="main">
+    <div class="tabs" role="tablist">
+      <button role="tab" data-tab="projects" aria-selected="true">Avancement <i id="count-projects"></i></button>
+      <button role="tab" data-tab="tasks" aria-selected="false">Mes tâches <i id="count-tasks"></i></button>
+      <button role="tab" data-tab="deadlines" aria-selected="false">Échéances <i id="count-deadlines"></i></button>
+    </div>
+    <p id="status" class="status" role="status"></p>
+    <ul id="list" class="list"></ul>
+  </section>
+
+  <section id="setup" hidden>
+    <h1>Relier Atelier</h1>
+    <ol class="steps">
+      <li>Dans Atelier, ouvre <b>Ton compte</b>, puis <b>Extension Chrome</b>.</li>
+      <li>Crée une clé et copie-la.</li>
+      <li>Colle-la ici.</li>
+    </ol>
+    <label>Clé de suivi<input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="atl_…"></label>
+    <details><summary>Adresse d’Atelier</summary><label>Adresse<input id="url" type="url" spellcheck="false"></label></details>
+    <p id="setup-error" class="error" role="alert"></p>
+    <div class="row"><button id="save" class="primary">Enregistrer</button><button id="cancel" class="ghost">Annuler</button></div>
+    <button id="forget" class="link danger" hidden>Retirer la clé de cet ordinateur</button>
+  </section>
+
+  <footer class="foot"><span id="updated"></span><span>Crafted with passion &amp; aesthetic</span></footer>
+</main>
+<script type="module" src="popup.js"></script>
+</body>
+</html>

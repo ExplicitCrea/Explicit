@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "Atelier — Explicit Crea",
+  "short_name": "Atelier",
+  "version": "1.0.0",
+  "description": "Suis l’avancement des productions, tes tâches et les échéances d’Atelier en un clic.",
+  "action": {
+    "default_title": "Atelier — Explicit Crea",
+    "default_popup": "popup.html",
+    "default_icon": {"16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png"}
+  },
+  "icons": {"16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png"},
+  "background": {"service_worker": "background.js", "type": "module"},
+  "permissions": ["storage", "alarms"],
+  "host_permissions": ["https://*.explicitcrea.com/*", "https://explicitcrea.com/*"],
+  "optional_host_permissions": ["https://*.vercel.app/*"],
+  "minimum_chrome_version": "116"
+}

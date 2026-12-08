@@ -1,0 +1,63 @@
+:root{--bg:#f1f0e7;--paper:#faf9f2;--surface:#e8eadc;--ink:#20201f;--soft:#41433f;--muted:#686960;--line:#d8d9cc;--accent:#514582;--accent-text:#fff;--accent-soft:#e8e3ef;--acid:#dce5be;--good:#3d603d;--good-soft:#e2ead9;--review:#65518b;--review-soft:#e9e2f1;--warning:#8a592d;--warning-soft:#f2e5d5;--danger:#a14638;--danger-soft:#f4e1dc;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#14161c;--paper:#1d2028;--surface:#282d36;--ink:#eaecdf;--soft:#d0d6ca;--muted:#a2aca8;--line:#353d46;--accent:#c5b3ec;--accent-text:#252035;--accent-soft:#353045;--acid:#c4d6a5;--good:#a9cf9a;--good-soft:#263326;--review:#c5b3ec;--review-soft:#342d45;--warning:#e2b27f;--warning-soft:#3b3025;--danger:#f09a8c;--danger-soft:#43292a;color-scheme:dark}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.4 "Space Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif}
+.popup{width:380px;max-height:580px;display:flex;flex-direction:column}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.top{display:flex;align-items:center;justify-content:space-between;padding:12px 12px 10px 14px;border-bottom:1px solid var(--line);background:var(--paper)}
+.brand{display:flex;align-items:center;gap:10px}
+.brand b{font:800 16px/1 Archivo,"Arial Black",system-ui,sans-serif;letter-spacing:-.02em;text-transform:uppercase}
+.brand small{display:block;color:var(--muted);font-size:11px;margin-top:3px}
+.mark{display:grid;place-items:center;width:30px;height:30px;border-radius:8px;background:var(--accent);color:var(--accent-text);font:800 17px/1 Archivo,"Arial Black",sans-serif}
+.tools{display:flex;gap:2px}
+.icon{display:grid;place-items:center;width:30px;height:30px;border:0;border-radius:8px;background:transparent}
+.icon:hover{background:var(--surface)}
+.icon svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.icon.spin svg{animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:10px 12px 4px;padding:3px;border-radius:10px;background:var(--surface)}
+.tabs button{border:0;border-radius:8px;background:transparent;padding:7px 4px;font-weight:600;font-size:12px;color:var(--soft)}
+.tabs button[aria-selected=true]{background:var(--paper);color:var(--ink);box-shadow:0 1px 2px rgb(0 0 0/.08)}
+.tabs i{font-style:normal;font-weight:700;color:var(--accent);margin-left:2px}
+.status{margin:6px 14px 0;color:var(--muted);font-size:12px;min-height:0}
+.status:empty{display:none}
+.status.error{color:var(--danger)}
+.list{list-style:none;margin:0;padding:6px 8px 10px;overflow:auto;flex:1}
+.item{display:block;width:100%;text-align:left;border:0;border-radius:10px;background:transparent;padding:9px 8px}
+.item:hover{background:var(--paper)}
+.item+.item{border-top:1px solid var(--line)}
+.item:hover+.item,.list li:hover+li .item{border-top-color:transparent}
+.line{display:flex;align-items:center;gap:8px;min-width:0}
+.dot{flex:none;width:9px;height:9px;border-radius:50%}
+.title{flex:1;min-width:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pct{font:700 12px/1 "IBM Plex Mono",ui-monospace,monospace;color:var(--soft)}
+.meta{display:flex;flex-wrap:wrap;gap:4px 8px;margin:5px 0 0 17px;color:var(--muted);font-size:11.5px}
+.bar{height:5px;margin:7px 0 0 17px;border-radius:9px;background:var(--surface);overflow:hidden}
+.bar span{display:block;height:100%;border-radius:inherit;background:var(--accent)}
+.tag{display:inline-flex;align-items:center;padding:1px 6px;border-radius:6px;font-size:10.5px;font-weight:700;letter-spacing:.02em;background:var(--surface);color:var(--soft)}
+.tag.review{background:var(--review-soft);color:var(--review)}
+.tag.blocked,.tag.late{background:var(--danger-soft);color:var(--danger)}
+.tag.soon{background:var(--warning-soft);color:var(--warning)}
+.tag.doing,.tag.ok{background:var(--good-soft);color:var(--good)}
+.tag.pending{background:var(--accent-soft);color:var(--accent)}
+.empty{padding:28px 18px;text-align:center;color:var(--muted)}
+.empty b{display:block;color:var(--ink);font-size:14px;margin-bottom:4px}
+.group{margin:10px 8px 2px;font:700 10.5px/1 "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);list-style:none}
+#setup{padding:14px 16px 6px}
+#setup h1{margin:0 0 8px;font:800 18px/1.1 Archivo,"Arial Black",system-ui,sans-serif;letter-spacing:-.02em}
+.steps{margin:0 0 12px;padding-left:18px;color:var(--soft)}
+.steps li{margin:2px 0}
+label{display:grid;gap:4px;font-size:11.5px;font-weight:600;color:var(--soft);margin-bottom:10px}
+input{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);font:12px "IBM Plex Mono",ui-monospace,monospace}
+details{margin-bottom:8px;color:var(--muted);font-size:12px}
+summary{cursor:pointer;margin-bottom:8px}
+.row{display:flex;gap:8px}
+.primary{flex:1;border:0;border-radius:9px;padding:9px;background:var(--accent);color:var(--accent-text);font-weight:700}
+.ghost{border:1px solid var(--line);border-radius:9px;padding:9px 12px;background:transparent}
+.link{border:0;background:none;padding:10px 0 0;font-size:12px;text-decoration:underline}
+.danger{color:var(--danger)}
+.error{color:var(--danger);font-size:12px;margin:0 0 8px}
+.error:empty{display:none}
+.foot{display:flex;justify-content:space-between;gap:8px;padding:8px 14px;border-top:1px solid var(--line);color:var(--muted);font-size:10.5px;background:var(--paper)}
+@media (prefers-reduced-motion:reduce){.icon.spin svg{animation:none}}

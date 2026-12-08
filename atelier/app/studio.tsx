@@ -102,6 +102,8 @@ export default function Studio({userKey}:{userKey:string}) {
   }
   function navigate(next:Tab){if(radarPending.current){notify('Attends la sauvegarde du suivi Radar, ou exporte ta copie avant de recharger.');return;}if(next!=='estimate')setInvoiceProject('');setTab(next);setProjectId(null);setMobileMenu(false);window.scrollTo({top:0,behavior:'instant'});}
   const openProject=(id:string)=>{if(radarPending.current){notify('Attends la sauvegarde du suivi Radar.');return;}setProjectId(id);setTab('projects');setModal(null);setMobileMenu(false);window.scrollTo({top:0,behavior:'instant'});};
+  // Lien direct depuis l’extension Chrome : /atelier/?project=<id> ouvre le projet une fois l’espace chargé.
+  useEffect(()=>{if(!w)return;const url=new URL(window.location.href);const id=url.searchParams.get('project');if(!id)return;url.searchParams.delete('project');window.history.replaceState(null,'',url);if(w.projects.some(p=>p.id===id))openProject(id);},[w]);
   useEffect(()=>{function shortcut(e:KeyboardEvent){if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();if(ref.current)setModal(m=>m?.type==='search'?null:{type:'search'});}}window.addEventListener('keydown',shortcut);return()=>window.removeEventListener('keydown',shortcut);},[]);
   const close=()=>setModal(null);
   async function beforeAccountChange(){if(radarPending.current)throw new Error('Enregistre ou exporte ton suivi Radar avant de changer d’agence.');for(let i=0;i<100&&inFlight.current;i++)await new Promise(r=>setTimeout(r,50));await flush();if(generation.current!==savedGeneration.current)throw new Error('Enregistre tes changements avant de continuer.');}

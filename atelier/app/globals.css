@@ -30,3 +30,7 @@ input:not([type=checkbox]):not([type=range]),select,textarea{max-width:100%}.fie
 @media(max-width:1200px){.priority-text strong{font-size:11px}.priority-text>span{font-size:9px}.metric>span{font-size:9px}.metric p{font-size:8px}.card-note,.due{font-size:9px}.field>span:first-child{font-size:10px}.task-name b{font-size:11px}.task-name small{font-size:8px}.task-table th{font-size:8px}}
 @media(max-width:1020px){.priority-row{min-height:82px}.priority-meta>.tag{font-size:8px}.priority-text strong{font-size:10px}.project-card .muted{font-size:10px}.progress-label,.card-note,.due{font-size:9px}.project-summary>div>span,.summary-progress .spread>span{font-size:8px}.project-summary small,.summary-progress>p{font-size:9px}}
 @media(max-width:540px){.priority-text strong{font-size:11px}.priority-text>span{font-size:9px}.priority-meta>.tag{font-size:8px}.priority-row>.priority-number{display:none}.priority-row>.avatar{display:none}.project-card .muted{font-size:11px}.progress-label,.card-note,.due{font-size:10px}.person>div small,.person-load>p,.load-label,.workload-foot{font-size:9px}.field>span:first-child{font-size:10px}.field small{font-size:9px}.task-name b{font-size:11px}.task-name small{font-size:9px}.filter-pills>button,.segmented>button{font-size:10px}.asset-content>p{font-size:11px}.fineprint{font-size:10px}}
+
+/* Extension Chrome · clés de suivi (panneau Mon compte) */
+.quick-access{margin-top:24px;padding-top:20px;border-top:1px solid var(--line);display:grid;gap:12px}
+.quick-access h3{display:flex;align-items:center;gap:8px;margin:0}
