@@ -1,6 +1,6 @@
 import { type SourceScene, type McSkyzPlan } from './workspace-extras.ts';
 import { projectSchema, taskSchema, uid, newWorkflow, type Project } from './studio.ts';
-import {findSceneHeadings} from './scene-headings.ts';
+import {findSceneHeadings,headingBody} from './scene-headings.ts';
 
 export type PdfPage={number:number;text:string};
 export const normalize=(v:string)=>v.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
@@ -29,7 +29,7 @@ export function parseMcSkyz(pages:PdfPage[],fileName='Brief McSkyz.pdf'):McSkyzP
   const lines=pages.flatMap(page=>page.text.split(/\r?\n/).map(text=>({text,page:page.number})));
   const headings=findSceneHeadings(lines.map(l=>l.text));
   for(let i=0;i<lines.length;i++){const {text:raw,page}=lines[i],match=headings.get(i);
-    if(match){current={label:match.ref,title:match.title,text:raw.trim(),pages:[page]};chunks.push(current);}
+    if(match){const line=raw.trim(),body=headingBody(line);const head=body&&line.endsWith(body)?line.slice(0,line.length-body.length).trim():match.ref+' — '+match.title;current={label:match.ref,title:match.title,text:body?head+'\n'+body:line,pages:[page]};chunks.push(current);}
     else if(current){current.text+='\n'+raw;if(!current.pages.includes(page))current.pages.push(page);}else{preamble+='\n'+raw;}
   }
   const unique=new Map<string,typeof chunks[number]>();

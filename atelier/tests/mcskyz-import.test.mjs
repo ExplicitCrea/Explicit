@@ -102,3 +102,40 @@ test('les anciens modules explicites en colonnes restent reconnus',()=>{
  ]}]);
  assert.deepEqual(result.modules.filter(m=>m.sceneRef).map(m=>m.sceneRef),['SC.01','SC.02']);
 });
+
+test('un titre de scène suivi de toute sa description sur une seule ligne reste une scène',()=>{
+ const long=n=>`SC.${n} – BUREAU DU PRÉSIDENT – NUIT – Il entre dans la pièce et regarde la caméra pendant que la lumière baisse lentement. Plan large puis travelling avant sur son visage. Il prend le téléphone, compose un numéro et attend. Dialogue : « Allô ? » Lumière froide, néons, ambiance tendue, figurants au fond du couloir.`;
+ assert.ok(long('01').length>260);
+ const plan=parseMcSkyz([{number:1,text:'Brief 3D, 2 scènes.\n'+long('01')},{number:2,text:long('02')}]);
+ assert.deepEqual(plan.scenes.map(s=>s.label),['SC.01','SC.02']);
+ assert.equal(plan.scenes[0].title,'BUREAU DU PRÉSIDENT – NUIT');
+ assert.match(plan.scenes[0].action,/^Il entre dans la pièce/);
+ assert.match(plan.scenes[0].action,/figurants au fond du couloir\.$/);
+ assert.match(plan.scenes[0].source,/Dialogue : « Allô \? »/);
+ assert.equal(plan.warnings.filter(w=>/n’ont pas été reconnus|annonce/.test(w)).length,0);
+});
+
+test('un long paragraphe qui commence par « Scène 3 » sans séparateur reste du texte',()=>{
+ const text='Scène 3 se déroule dans le même décor que la précédente, mais la lumière change complètement et le personnage revient avec un sac. '.repeat(3);
+ assert.ok(text.length>260);
+ assert.equal(sceneHeading(text),null);
+});
+
+test('une variante collée au numéro est reconnue sans confondre un mot du récit',()=>{
+ assert.equal(sceneHeading('SC 01A Bureau')?.ref,'SC.01A');
+ assert.equal(sceneHeading('Scène 12B Parking souterrain')?.ref,'SC.12B');
+ assert.equal(sceneHeading('Scène 1 a lieu au parking')?.ref,'SC.01');
+ assert.equal(sceneHeading('Scène 1 a lieu au parking')?.title,'a lieu au parking');
+ assert.equal(sceneHeading('SC 12Bis Rue'),null);
+});
+
+test('la lecture PDF garde un titre et son numéro sur la même ligne malgré un léger décalage vertical',async()=>{
+ const {groupTextLines}=await import('../lib/pdf-import.ts');
+ // 100.4 et 101.6 tombaient de part et d’autre de l’ancien arrondi par pas de 3.
+ const text=groupTextLines([
+  {x:40,y:101.6,text:'SC.01'},{x:80,y:100.4,text:'— Hall'},
+  {x:40,y:80,text:'Décor : Hall'},{x:40,y:68,text:'Action : Entrée'},{x:300,y:68.8,text:'suite'},
+ ]);
+ assert.equal(text,'SC.01 — Hall\nDécor : Hall\nAction : Entrée suite');
+ assert.deepEqual(parseMcSkyz([{number:1,text}]).scenes.map(s=>s.label),['SC.01']);
+});
