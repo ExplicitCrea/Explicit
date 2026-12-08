@@ -2,8 +2,13 @@ import {clerkMiddleware} from '@clerk/nextjs/server';
 import type {NextRequest, NextFetchEvent} from 'next/server';
 import {atelierRequestUrl} from './lib/public-origin';
 
-const authenticate = clerkMiddleware();
+import {NextResponse} from 'next/server';
+import {localDemo} from './lib/local-demo-flag';
+
+const authenticate = localDemo ? null : clerkMiddleware();
 export default function proxy(request: NextRequest, event: NextFetchEvent) {
+  // Mode démo local (développement uniquement) : pas de Clerk.
+  if (!authenticate) return NextResponse.next();
   const url = atelierRequestUrl(request.url);
   if (url.origin !== new URL(request.url).origin) {
     // Clerk uses forwarded headers for browser-facing redirects. Keep request.url

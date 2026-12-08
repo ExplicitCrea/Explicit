@@ -2,3 +2,7 @@ node_modules/
 .next/
 .env*
 .vercel/
+
+# Mode démo local
+.atelier-demo-db/
+.atelier-demo-files/

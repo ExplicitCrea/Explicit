@@ -1,4 +1,5 @@
 import {ClerkProvider} from '@clerk/nextjs';
+import {localDemo} from '../lib/local-demo-flag';
 import type { Metadata } from "next";
 import "./globals.css";
 import "./production.css";
@@ -29,7 +30,7 @@ export default function RootLayout({
   return (
     <html lang="fr" suppressHydrationWarning>
       <head><script dangerouslySetInnerHTML={{__html:`(()=>{let q=null,s=null;try{q=new URLSearchParams(location.search).get('theme');}catch{}try{s=localStorage.getItem('atelier-theme-last');}catch{}const t=q==='dark'||q==='light'?q:s==='dark'||s==='light'?s:typeof matchMedia==='function'&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t;document.documentElement.style.colorScheme=t;})()`}}/></head>
-      <body className="antialiased"><ClerkProvider signInUrl="/atelier/sign-in" signUpUrl="/atelier/sign-up">{children}</ClerkProvider></body>
+      <body className="antialiased">{localDemo?children:<ClerkProvider signInUrl="/atelier/sign-in" signUpUrl="/atelier/sign-up">{children}</ClerkProvider>}</body>
     </html>
   );
 }
