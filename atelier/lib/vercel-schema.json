@@ -28,5 +28,8 @@
   "CREATE INDEX IF NOT EXISTS atelier_radar_jobs_agency_seen ON atelier_radar_jobs(agency_id,last_seen)",
   "CREATE INDEX IF NOT EXISTS atelier_radar_runs_agency_started ON atelier_radar_runs(agency_id,started_at)",
   "CREATE TABLE IF NOT EXISTS \"atelier_access_tokens\" (\n\t\"token_hash\" text PRIMARY KEY NOT NULL,\n\t\"agency_id\" text NOT NULL,\n\t\"user_id\" text NOT NULL,\n\t\"label\" text NOT NULL,\n\t\"created_at\" text NOT NULL,\n\t\"last_used_at\" text,\n\t\"revoked\" integer DEFAULT 0 NOT NULL\n)",
-  "CREATE INDEX IF NOT EXISTS \"atelier_access_tokens_owner\" ON \"atelier_access_tokens\" (\"user_id\",\"agency_id\")"
+  "CREATE INDEX IF NOT EXISTS \"atelier_access_tokens_owner\" ON \"atelier_access_tokens\" (\"user_id\",\"agency_id\")",
+  "ALTER TABLE \"atelier_access_tokens\" ADD COLUMN IF NOT EXISTS \"scope\" text DEFAULT 'read' NOT NULL",
+  "CREATE TABLE IF NOT EXISTS atelier_ai_jobs (agency_id TEXT NOT NULL, id TEXT NOT NULL, kind TEXT NOT NULL, status TEXT NOT NULL, title TEXT NOT NULL, input JSONB NOT NULL, output JSONB, error TEXT NOT NULL DEFAULT '', attempts INTEGER NOT NULL DEFAULT 0, created_by TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, PRIMARY KEY(agency_id,id))",
+  "CREATE INDEX IF NOT EXISTS atelier_ai_jobs_agency_status ON atelier_ai_jobs(agency_id,status,created_at)"
 ]

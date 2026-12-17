@@ -11,6 +11,8 @@ import {recomposeBrief,prepareDetectedBrief} from '../lib/brief-recompose';
 import {cleanupBriefFiles,uploadBrief} from '../lib/brief-upload';
 import {Empty,Field,IconButton,Modal,Tag} from './ui';
 import type {ViewActions} from './views';
+import {assistantAction,useAssistant} from './assistant';
+import {applySceneAnalysis} from '../lib/brief-reanalysis';
 const sameImage=(a:BriefImage,b:BriefImage)=>a.fileId===b.fileId&&a.page===b.page&&a.kind===b.kind;
 function linkedByDefault(draft:ExtractedBrief,project:Project):ExtractedBrief{return {...draft,modules:linkBriefScenes(draft.modules,project)};}
 export function ProjectBriefs({project,a,onImported}:{project:Project;a:ViewActions;onImported?:()=>void}){
@@ -19,16 +21,34 @@ export function ProjectBriefs({project,a,onImported}:{project:Project;a:ViewActi
  async function clearFiles(ids:string[]){if(!a.ensureSaved)return;try{await a.ensureSaved();await cleanupBriefFiles([...new Set(ids)],agency);}catch{a.toast('Le retrait des fichiers attend l’enregistrement du projet.');}}
  async function removeDoc(doc:BriefDocument){if(a.change(w=>({...w,projects:w.projects.map(p=>p.id===project.id?{...p,briefs:p.briefs.filter(d=>d.id!==doc.id)}:p)}))===false)return;setRemoving('');await clearFiles([doc.fileId,...doc.modules.flatMap(m=>m.images.map(im=>im.fileId))]);}
  const drop=(e:DragEvent)=>{e.preventDefault();setDrag(false);if(project.briefs.length>=20)return a.toast('20 PDF maximum par projet.');if(!a.readOnly&&e.dataTransfer.files[0])setFile(e.dataTransfer.files[0]);};
+ // Claude (abonnement de l'équipe) rédige les fiches de scène : on lui confie le brief, puis on applique son analyse d'un clic.
+ const assistant=useAssistant(agency||undefined);const [working,setWorking]=useState('');
+ async function askClaude(doc:BriefDocument){setWorking(doc.id);try{await a.ensureSaved?.();await assistantAction(agency,{action:'request',projectId:project.id,documentId:doc.id});await assistant.refresh();a.toast('Confié à Claude : fiches prêtes à son prochain passage.');}catch(e){a.toast(e instanceof Error?e.message:'Demande impossible.');}finally{setWorking('');}}
+ async function applyClaude(doc:BriefDocument,jobId:string){setWorking(doc.id);
+  try{
+   const {analysis}=await assistantAction(agency,{action:'output',id:jobId});const checked=validateSceneAnalysis(analysis,doc.pageCount);let counts={created:0,linked:0};
+   const done=a.change(w=>({...w,projects:w.projects.map(p=>{if(p.id!==project.id||!p.briefs.some(d=>d.id===doc.id))return p;const applied=applySceneAnalysis(p,doc.id,checked);counts=applied;return applied.project;})}));
+   if(done===false)throw new Error('Analyse non appliquée. Vérifie la capacité du projet.');
+   await a.ensureSaved?.();await assistantAction(agency,{action:'applied',id:jobId});await assistant.refresh();
+   a.toast('Fiches rédigées par Claude'+(counts.created?' · '+counts.created+' scène(s) ajoutée(s)':'')+'.');
+  }catch(e){a.toast(e instanceof Error?e.message:'Analyse indisponible.');}finally{setWorking('');}
+ }
+ function claude(doc:BriefDocument){
+  if(a.readOnly||!assistant.state?.connected)return null;
+  const job=assistant.state.jobs.find(j=>j.input.documentId===doc.id&&j.status!=='applied'),busy=working===doc.id;
+  if(job?.status==='done')return <button type="button" className="button primary small" disabled={busy} onClick={()=>void applyClaude(doc,job.id)}><Sparkles size={14}/>Appliquer l’analyse</button>;
+  if(job?.status==='pending')return <span className="tag violet" title="Claude traitera ce brief à son prochain passage">Claude · en attente</span>;
+  return <button type="button" className="button secondary small" disabled={busy} title={job?.status==='failed'?'Dernier essai refusé : '+job.error:'Faire rédiger les fiches de scène par Claude'} onClick={()=>void askClaude(doc)}><Sparkles size={14}/>{job?.status==='failed'?'Relancer Claude':'Claude'}</button>;
+ }
  return <section className="project-briefs"><div className="brief-toolbar"><h2>Brief et PDF <span>{project.briefs.length}</span></h2><label className="input-search"><FileText size={15}/><input aria-label="Rechercher dans les briefs" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Trouver une scène…"/></label></div>
  <label className={'brief-drop '+(drag?'dragging':'')+(a.readOnly?' read-only':'')} onDragOver={e=>{e.preventDefault();if(!a.readOnly)setDrag(true);}} onDragLeave={()=>setDrag(false)} onDrop={drop}><Upload size={23}/><span><b>{a.readOnly?'Briefs du projet':'Glisse un PDF'}</b><small>PDF → scènes → plan de production</small></span><span className="brief-drop-limit">25 Mo · 120 pages</span><input type="file" accept="application/pdf,.pdf" disabled={a.readOnly||project.briefs.length>=20} onChange={e=>{const next=e.target.files?.[0];if(next)setFile(next);e.target.value='';}}/></label>
- {!project.briefs.length&&<div className="brief-empty-note">Les scènes repérées dans le PDF sont regroupées et prêtes à rejoindre le plan. L’analyse IA peut réécrire et enrichir les fiches lorsqu’elle est activée.</div>}
- {project.briefs.map(doc=>{const modules=doc.modules.filter(m=>(m.sceneRef+' '+m.title+' '+m.text).toLowerCase().includes(query.toLowerCase()));return <section className="brief-document" key={doc.id}><header><FileText size={20}/><div><h3>{doc.name}</h3><small>{doc.pageCount} pages · {briefPlanSummary(project,doc.modules).scenes} scènes</small></div><a className="button secondary small" href={projectFileURL(doc.fileId,agency,true)}><FileText size={14}/>PDF original</a><IconButton disabled={a.readOnly} label="Retirer le PDF et ses modules, en conservant les scènes" className="danger" onClick={()=>setRemoving(removing===doc.id?'':doc.id)}><Trash2 size={16}/></IconButton></header>{removing===doc.id&&<div className="profile-remove-confirm"><span>Retirer ce brief ? Les scènes et leurs validations sont conservées.</span><button className="button secondary small" onClick={()=>setRemoving('')}>Annuler</button><button className="button primary small" onClick={()=>void removeDoc(doc)}>Retirer</button></div>}
+ {project.briefs.map(doc=>{const modules=doc.modules.filter(m=>(m.sceneRef+' '+m.title+' '+m.text).toLowerCase().includes(query.toLowerCase()));return <section className="brief-document" key={doc.id}><header><FileText size={20}/><div><h3>{doc.name}</h3><small>{doc.pageCount} pages · {briefPlanSummary(project,doc.modules).scenes} scènes</small></div>{claude(doc)}<a className="button secondary small" href={projectFileURL(doc.fileId,agency,true)}><FileText size={14}/>PDF</a><IconButton disabled={a.readOnly} label="Retirer le PDF et ses modules, en conservant les scènes" className="danger" onClick={()=>setRemoving(removing===doc.id?'':doc.id)}><Trash2 size={16}/></IconButton></header>{removing===doc.id&&<div className="profile-remove-confirm"><span>Retirer ce brief ? Les scènes et leurs validations sont conservées.</span><button className="button secondary small" onClick={()=>setRemoving('')}>Annuler</button><button className="button primary small" onClick={()=>void removeDoc(doc)}>Retirer</button></div>}
  <div className="brief-saved-warnings">{doc.warnings.length>0&&<details className="import-warnings"><summary>{doc.warnings.length} points à vérifier</summary>{doc.warnings.map((warning,i)=><p key={i}>{warning}</p>)}</details>}</div><div className="brief-modules">{modules.map(m=><ModuleCard key={m.id} module={m} modules={doc.modules} project={project} allowNew readOnly={a.readOnly} urlFor={id=>projectFileURL(id,agency)} onChange={next=>a.change(w=>({...w,projects:w.projects.map(p=>p.id===project.id?updateBriefModule(p,doc.id,next):p)}))} onRemove={doc.modules.length>1?()=>{if(changeDoc(doc.id,d=>({...d,modules:d.modules.filter(v=>v.id!==m.id)}))!==false)void clearFiles(m.images.map(im=>im.fileId));}:undefined} onMove={(im,to)=>changeDoc(doc.id,d=>({...d,modules:d.modules.map(v=>v.id===m.id?{...v,images:v.images.filter(x=>!sameImage(x,im))}:v.id===to?{...v,images:[...v.images,im]}:v)}))} onRemoveImage={im=>{if(changeDoc(doc.id,d=>({...d,modules:d.modules.map(v=>v.id===m.id?{...v,images:v.images.filter(x=>!sameImage(x,im))}:v)}))!==false)void clearFiles([im.fileId]);}}/>)}</div>{!modules.length&&<p className="fineprint">Aucun module pour cette recherche.</p>}</section>;})}
  {file&&<BriefImportModal file={file} project={project} a={a} onClose={()=>setFile(null)} onImported={()=>{setFile(null);onImported?.();}} onFile={setFile}/>}</section>;
 }
 export function BriefImportModal({file,project,a,onClose,onFile,onImported}:{file:File;project:Project;a:ViewActions;onClose:()=>void;onFile:(f:File)=>void;onImported?:()=>void}){
  const [draft,setDraft]=useState<ExtractedBrief|null>(null),[busy,setBusy]=useState('Lecture du PDF…'),[error,setError]=useState(''),[notice,setNotice]=useState(''),[sending,setSending]=useState(false),[canAnalyze,setCanAnalyze]=useState(false),[method,setMethod]=useState<'local'|'ai'>('local');
- const controller=useRef<AbortController|null>(null),mounted=useRef(true),original=useRef<ExtractedBrief|null>(null);
+ const controller=useRef<AbortController|null>(null),mounted=useRef(true),original=useRef<ExtractedBrief|null>(null),claude=useRef(false);
  const params=new URLSearchParams({agency:a.agencyId||'',project:project.id});
  async function analyze(source:ExtractedBrief,signal:AbortSignal){
   setBusy('Analyse du document entier et rédaction des scènes…');
@@ -44,9 +64,9 @@ export function BriefImportModal({file,project,a,onClose,onFile,onImported}:{fil
    const source=await extractBriefPdf(file,s=>{if(mounted.current)setBusy(s);},c.signal);if(c.signal.aborted)return;
    if(project.briefs.some(d=>d.fingerprint===source.fingerprint))throw new Error('Ce PDF est déjà dans ce projet.');
    original.current=source;setDraft(prepareDetectedBrief(source,project));const ready:any=await readiness;if(c.signal.aborted)return;
-   setCanAnalyze(!!ready?.configured);
+   setCanAnalyze(!!ready?.configured);claude.current=!!ready?.claude;
    if(ready?.configured){try{await analyze(source,c.signal);}catch(e){if(!c.signal.aborted)setNotice((e instanceof Error?e.message:'Analyse IA indisponible.')+' Le découpage repéré dans le PDF reste disponible.');}}
-   else setNotice('Analyse IA non activée. Les titres des scènes, le texte source et les images sont conservés pour préparer le plan.');
+   else setNotice(ready?.claude?'Scènes repérées. Claude rédigera les fiches à son prochain passage.':'Scènes repérées dans le PDF : titres, texte source et images.');
   })().catch(e=>{if(!c.signal.aborted&&mounted.current)setError(e.name==='PasswordException'?'Déverrouille ce PDF avant de l’importer.':e.name==='InvalidPDFException'?'Ce PDF est invalide ou endommagé.':e.message||'Lecture du PDF impossible.');}).finally(()=>{if(mounted.current&&!c.signal.aborted)setBusy('');});
   return()=>{mounted.current=false;controller.current?.abort();c.abort();};
  },[file]);
@@ -60,7 +80,9 @@ export function BriefImportModal({file,project,a,onClose,onFile,onImported}:{fil
    await a.ensureSaved?.();
    const document=briefDocumentSchema.parse(await uploadBrief(draft,project.id,a.agencyId,setBusy,c.signal,uploaded));if(c.signal.aborted)throw new DOMException('Annulé','AbortError');
    const applied=a.change(w=>({...w,projects:w.projects.map(p=>p.id===project.id?attachBrief(p,document):p)}));if(applied===false)throw new Error('Le brief n’a pas été ajouté. Vérifie la capacité du projet et réessaie.');accepted=true;
-   try{await a.ensureSaved?.();a.toast(summary.create||summary.linked?summary.create+' scène(s) créée(s) · '+summary.linked+' reliée(s) au plan.':'Brief enregistré.');}
+   try{await a.ensureSaved?.();a.toast(summary.create||summary.linked?summary.create+' scène(s) créée(s) · '+summary.linked+' reliée(s) au plan.':'Brief enregistré.');
+    // Repérage local seulement : la rédaction des fiches part chez Claude, sans rien bloquer si la demande échoue.
+    if(claude.current&&method==='local')void assistantAction(a.agencyId,{action:'request',projectId:project.id,documentId:document.id}).catch(()=>{});}
    catch{a.toast('Ajout conservé localement. La sauvegarde est en attente ; garde Atelier ouvert.');}
    if(summary.create||summary.linked)onImported?onImported():onClose();else onClose();
   }catch(e){if(!accepted)await cleanupBriefFiles(uploaded,a.agencyId);if(mounted.current&&!c.signal.aborted)setError(e instanceof Error?e.message:'Import impossible.');}

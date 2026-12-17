@@ -3,6 +3,7 @@ import {accountContext,requireEditor,AccessError} from '../../../../lib/agencies
 import {radarDatabase,syncLegacyRadar} from '../../../../lib/radar/service';
 import {loadRadarState,saveRadarState,scanSnapshot,networkSnapshot,runRadarScan} from '../../../../lib/radar/store';
 import {radarStateSchema} from '../../../../lib/radar/types';
+import {cockpitSnapshot,radarSummary} from '../../../../lib/radar/cockpit';
 export const dynamic='force-dynamic';
 export const maxDuration=120;
 type Context={params:Promise<{action:string}>};
@@ -11,6 +12,8 @@ export async function GET(request:Request,{params}:Context){
  try{
   const ctx=await context(request),{action}=await params,db=await radarDatabase();
   if(action==='state')return Response.json({...await loadRadarState(db,ctx.agency.id),readOnly:ctx.agency.role==='viewer'},{headers:noStore});
+  if(action==='summary')return Response.json(await radarSummary(db,ctx.agency.id),{headers:noStore});
+  if(action==='cockpit')return Response.json({...await cockpitSnapshot(db,ctx.agency.id),readOnly:ctx.agency.role==='viewer'},{headers:noStore});
   if(action!=='scanner'&&action!=='network')throw new AccessError('Service Radar introuvable.',404);
   const notice=await syncLegacyRadar(db,ctx.agency),snapshot=await scanSnapshot(db,ctx.agency.id);snapshot.notice=notice;snapshot.readOnly=ctx.agency.role==='viewer';
   return Response.json(action==='network'?networkSnapshot(snapshot):snapshot,{headers:noStore});

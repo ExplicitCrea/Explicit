@@ -13,7 +13,7 @@ export async function saveRadarState(db:RadarDatabase,agencyId:string,state:Rada
  const rows=await db.query('UPDATE atelier_radar_state SET content=$1::jsonb,revision=revision+1,updated_at=$2 WHERE agency_id=$3 AND revision=$4 RETURNING revision',[JSON.stringify(checked),new Date().toISOString(),agencyId,revision]);
  return rows.length?{state:checked,revision:Number(rows[0].revision)}:null;
 }
-const companyIds:Record<string,string>={orple:'orple-cg',dlabs:'d-labs-visual',yalp:'yalp-video',giantant:'giant-ant',hornet:'hornet',fivestone:'fivestone-studios',fml:'eu-feed-me-light'};
+export const companyIds:Record<string,string>={orple:'orple-cg',dlabs:'d-labs-visual',yalp:'yalp-video',giantant:'giant-ant',hornet:'hornet',fivestone:'fivestone-studios',fml:'eu-feed-me-light'};
 export async function scanSnapshot(db:RadarDatabase,agencyId:string):Promise<ScanSnapshot>{
  const [runs,jobs,counts]=await Promise.all([
   db.query('SELECT * FROM atelier_radar_runs WHERE agency_id=$1 ORDER BY started_at DESC LIMIT 24',[agencyId]),

@@ -1,5 +1,6 @@
 import { env } from '@/lib/vercel-runtime';
-import { workspaceSchema, migrateWorkspace } from './studio';
+import { workspaceSchema, migrateWorkspace, createSeed } from './studio';
+import { localDemo } from './local-demo-flag';
 import { blankIssuer } from './workspace-extras';
 import type { ChatGPTUser } from '../app/chatgpt-auth';
 export type AgencyRole='owner'|'editor'|'viewer';
@@ -7,10 +8,12 @@ export type AgencyAccess={id:string;name:string;workspace_key:string;owner_id:st
 export type AccountContext={userId:string;email:string;name:string;function:string;profileId:string;agency:AgencyAccess;agencies:AgencyAccess[]};
 export class AccessError extends Error{constructor(message:string,public status=403){super(message);}}
 const db=()=>{if(!env.DB)throw new Error('Base indisponible');return env.DB;};
-export function emptyWorkspace(name:string){return workspaceSchema.parse({version:7,profiles:[{id:crypto.randomUUID(),name:name||'Mon profil',role:'Création & production',color:'#aa8cdb',scope:'internal',capacity:10,active:true}],projects:[],assets:[],issuer:blankIssuer(),settings:{dayHours:7,targetDay:300,louisCapacity:30,vincentCapacity:30}});}
+export function emptyWorkspace(name:string){return workspaceSchema.parse({version:8,profiles:[{id:crypto.randomUUID(),name:name||'Mon profil',role:'Création & production',color:'#aa8cdb',scope:'internal',capacity:10,active:true}],projects:[],assets:[],issuer:blankIssuer(),settings:{dayHours:7,targetDay:300,louisCapacity:30,vincentCapacity:30}});}
 export async function ensureAccount(user:ChatGPTUser):Promise<void>{
   const existing=await db().prepare('SELECT user_id FROM atelier_accounts WHERE user_id=?').bind(user.userId).first();if(existing)return;
-  const legacy=await db().prepare('SELECT user_id FROM studio_workspaces WHERE user_id=?').bind(user.userId).first();
+  let legacy=await db().prepare('SELECT user_id FROM studio_workspaces WHERE user_id=?').bind(user.userId).first();
+  // Mode démo local : le compte fictif reçoit un studio d’exemple au premier lancement.
+  if(!legacy&&localDemo){await db().prepare('INSERT OR IGNORE INTO studio_workspaces (user_id,content,revision,updated_at) VALUES (?,?,0,?)').bind(user.userId,JSON.stringify(createSeed()),new Date().toISOString()).run();legacy={user_id:user.userId};}
   if(!legacy)throw new AccessError('Atelier est accessible sur invitation. Demande un lien au responsable de ton agence.');
   const id='agency-'+user.userId;const now=new Date().toISOString();const name=(user.fullName|| (legacy?'Louis':user.email.split('@')[0])||'Mon profil').slice(0,80);
   await db().batch([

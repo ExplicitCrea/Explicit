@@ -17,10 +17,16 @@ export const taskSchema = z.object({
   id: short, title: short, scene: z.string().max(80), type: z.string().trim().min(1).max(80), assignee: z.string().max(180), coAssignees:z.array(z.string().min(1).max(180)).max(79).default([]),
   status: z.enum(statuses), estimate: n.max(10000), actual: n.max(10000), blocker: z.string().max(3000),
   description:z.string().max(6000).default(''),notes: z.string().max(6000), assetId: z.string().max(180),
-  service:z.enum(serviceIds).default('3d'), unit:z.enum(unitIds).default('scene'), quantity:z.number().int().min(1).max(1000).default(1), indication:z.string().max(4000).default(''), deadline:z.union([date,z.literal('')]).default(''), priority:z.enum(['normal','high','urgent']).default('normal'), originKey:z.string().max(180).default(''), steps:z.array(stepSchema).max(30).default([]),
+  service:z.enum(serviceIds).default('3d'), unit:z.enum(unitIds).default('scene'), quantity:z.number().int().min(1).max(1000).default(1), indication:z.string().max(4000).default(''), start:z.union([date,z.literal('')]).default(''), deadline:z.union([date,z.literal('')]).default(''), priority:z.enum(['normal','high','urgent']).default('normal'), originKey:z.string().max(180).default(''), steps:z.array(stepSchema).max(30).default([]),
 });
+// Planning : un jalon est un rendez-vous daté du projet (validation client, livraison…).
+export const milestoneKinds = ['jalon', 'validation', 'livraison'] as const;
+export const milestoneKindLabels: Record<typeof milestoneKinds[number], string> = { jalon: 'Jalon', validation: 'Validation client', livraison: 'Livraison' };
+export const milestoneSchema = z.object({ id: short, title: short, date, kind: z.enum(milestoneKinds).default('jalon'), done: z.boolean().default(false) });
+export type Milestone = z.infer<typeof milestoneSchema>;
 export const projectSchema = z.object({
   id: short, title: short, client: short, kind: z.string().min(1).max(100),
+  start: z.union([date, z.literal('')]).default(''), milestones: z.array(milestoneSchema).max(40).default([]),
   briefs:z.array(briefDocumentSchema).max(20).default([]),leadIds:z.array(z.string().min(1).max(180)).max(80).default([]),mcskyz:mcskyzSchema.optional(), budgetDocument:budgetDocumentSchema.optional(),
   workflows:z.array(workflowSchema).max(5).default([]), reminderDays:z.number().int().min(0).max(30).default(3),
   color: z.enum(colors), billable: z.boolean().default(true), budget: n, externalCosts: n, received: n, deadline: date,
@@ -36,10 +42,11 @@ export const bibleCategories=['Direction artistique','3D','Modélisation 3D – 
 export const bibleEntrySchema=z.object({id:short,title:short,category:z.enum(bibleCategories),projectId:z.string().max(180).default(''),content:z.string().trim().min(1).max(20000),links:z.array(z.object({label:z.string().trim().min(1).max(120),url:z.string().url().max(2000).refine(v=>/^https?:\/\//i.test(v))})).max(20).default([]),updatedAt:z.string().max(50)});
 export type BibleEntry=z.infer<typeof bibleEntrySchema>;
 export const workspaceSchema = z.object({
-  version: z.literal(7),bible:z.array(bibleEntrySchema).max(200).default([]),issuerProfiles:z.array(issuerProfileSchema).max(80).default([]),clientProfiles:z.array(clientProfileSchema).max(200).default([]),defaultIssuerId:z.string().max(180).default(''),templates:z.array(templateSchema).max(40).default([]), invoices:z.array(invoiceDraftSchema).max(200).default([]), issuer:issuerSchema.default(blankIssuer), serviceVotes:z.array(z.number().int().min(1).max(10)).max(10).default([]), profiles:z.array(profileSchema).min(1).max(80), ideaVotes:z.array(z.number().int().min(1).max(10)).max(10).default([]), projects: z.array(projectSchema).max(100), assets: z.array(assetSchema).max(1000),
+  version: z.literal(8),bible:z.array(bibleEntrySchema).max(200).default([]),issuerProfiles:z.array(issuerProfileSchema).max(80).default([]),clientProfiles:z.array(clientProfileSchema).max(200).default([]),defaultIssuerId:z.string().max(180).default(''),templates:z.array(templateSchema).max(40).default([]), invoices:z.array(invoiceDraftSchema).max(200).default([]), issuer:issuerSchema.default(blankIssuer), serviceVotes:z.array(z.number().int().min(1).max(10)).max(10).default([]), profiles:z.array(profileSchema).min(1).max(80), ideaVotes:z.array(z.number().int().min(1).max(10)).max(10).default([]), projects: z.array(projectSchema).max(100), assets: z.array(assetSchema).max(1000),
   settings: z.object({ dayHours: z.number().min(1).max(16), targetDay: z.number().min(1).max(10000), louisCapacity: n.max(112), vincentCapacity: n.max(112) }),
 }).superRefine((w, ctx) => {
-  if(w.projects.reduce((n,p)=>n+1+p.tasks.filter(t=>t.deadline).length,0)>500)ctx.addIssue({code:'custom',message:'500 échéances maximum dans cet espace'});
+  if(w.projects.reduce((n,p)=>n+1+p.tasks.filter(t=>t.deadline).length+p.milestones.length,0)>500)ctx.addIssue({code:'custom',message:'500 échéances maximum dans cet espace'});
+  if(w.projects.some(p=>new Set(p.milestones.map(m=>m.id)).size!==p.milestones.length))ctx.addIssue({code:'custom',message:'Jalons dupliqués'});
   const ids = [...w.profiles.map(p=>p.id), ...w.projects.map(p=>p.id), ...w.assets.map(a=>a.id), ...w.projects.flatMap(p=>p.tasks.map(t=>t.id))];
   if(new Set(ids).size !== ids.length) ctx.addIssue({code:'custom', message:'Identifiants dupliqués'});
   const profileIds=new Set(w.profiles.map(p=>p.id));
@@ -142,9 +149,9 @@ export function rebalance(w:Workspace):Workspace{
 }
 export function migrateWorkspace(input:unknown):Workspace{
   const raw=structuredClone(input) as any;
-  if(raw.version===2||raw.version===3||raw.version===4||raw.version===5||raw.version===6||raw.version===7){
+  if(raw.version===2||raw.version===3||raw.version===4||raw.version===5||raw.version===6||raw.version===7||raw.version===8){
     const issuerProfiles=raw.issuerProfiles??((raw.issuer?.name||raw.issuer?.siret)?[{id:'issuer-legacy',label:(raw.issuer.name||'Émetteur actuel').slice(0,80),issuer:raw.issuer}]:[]);
-    return workspaceSchema.parse({...raw,version:7,projects:raw.projects.map((p:any)=>({...p,leadIds:p.leadIds??(p.leadId?[p.leadId]:[...new Set(p.tasks.flatMap((t:any)=>[t.assignee,...(t.coAssignees??[]),...(t.steps??[]).map((s:any)=>s.assignee)]).filter(Boolean))]),tasks:p.tasks.map((t:any)=>({...t,description:t.description??p.mcskyz?.scenes?.find((s:any)=>s.id===t.id)?.action??''}))})),issuerProfiles,defaultIssuerId:raw.defaultIssuerId??issuerProfiles[0]?.id??''});
+    return workspaceSchema.parse({...raw,version:8,projects:raw.projects.map((p:any)=>({...p,leadIds:p.leadIds??(p.leadId?[p.leadId]:[...new Set(p.tasks.flatMap((t:any)=>[t.assignee,...(t.coAssignees??[]),...(t.steps??[]).map((s:any)=>s.assignee)]).filter(Boolean))]),tasks:p.tasks.map((t:any)=>({...t,description:t.description??p.mcskyz?.scenes?.find((s:any)=>s.id===t.id)?.action??''}))})),issuerProfiles,defaultIssuerId:raw.defaultIssuerId??issuerProfiles[0]?.id??''});
   }
   if(raw.version!==1)throw new Error('Version de sauvegarde inconnue');
   const profiles:Profile[]=defaultProfiles();
@@ -156,10 +163,10 @@ export function migrateWorkspace(input:unknown):Workspace{
     const flow=newWorkflow(service);flow.count=0;
     return {...p,leadIds:p.leadIds??(p.leadId?[assign(p.leadId)]:[...new Set(tasks.flatMap((t:Task)=>[...taskAssignees(t),...t.steps.map(s=>s.assignee)]).filter(Boolean))]),workflows:[flow],reminderDays:3,tasks};
   });
-  return workspaceSchema.parse({...raw,version:7,profiles,ideaVotes:[],projects});
+  return workspaceSchema.parse({...raw,version:8,profiles,ideaVotes:[],projects});
 }
-export type DeadlineEvent={id:string;projectId:string;taskId:string;title:string;projectTitle:string;date:string;reminderDays:number;assignees:string[];color:string;demo:boolean;};
-export function deadlineEvents(w:Workspace):DeadlineEvent[]{return w.projects.filter(p=>p.status==='active').flatMap(p=>{const assignees=[...new Set(p.tasks.filter(t=>t.status!=='done').flatMap(t=>[...taskAssignees(t),...t.steps.filter(s=>!s.done).map(s=>s.assignee)]).filter(Boolean))];return [{id:p.id,projectId:p.id,taskId:'',title:p.title,projectTitle:p.client,date:p.deadline,reminderDays:p.reminderDays,assignees,color:w.profiles.find(v=>v.id===assignees[0])?.color??'#a7c96b',demo:p.demo},...p.tasks.filter(t=>t.deadline&&t.status!=='done').map(t=>({id:t.id,projectId:p.id,taskId:t.id,title:t.title,projectTitle:p.title,date:t.deadline,reminderDays:p.reminderDays,assignees:[...new Set([...taskAssignees(t),...t.steps.filter(s=>!s.done).map(s=>s.assignee)].filter(Boolean))],color:w.profiles.find(v=>v.id===t.assignee)?.color??'#a7c96b',demo:p.demo}))];});}
+export type DeadlineEvent={id:string;projectId:string;taskId:string;milestoneId:string;title:string;projectTitle:string;date:string;reminderDays:number;assignees:string[];color:string;demo:boolean;};
+export function deadlineEvents(w:Workspace):DeadlineEvent[]{return w.projects.filter(p=>p.status==='active').flatMap(p=>{const assignees=[...new Set(p.tasks.filter(t=>t.status!=='done').flatMap(t=>[...taskAssignees(t),...t.steps.filter(s=>!s.done).map(s=>s.assignee)]).filter(Boolean))];return [{id:p.id,projectId:p.id,taskId:'',milestoneId:'',title:p.title,projectTitle:p.client,date:p.deadline,reminderDays:p.reminderDays,assignees,color:w.profiles.find(v=>v.id===assignees[0])?.color??'#a7c96b',demo:p.demo},...p.tasks.filter(t=>t.deadline&&t.status!=='done').map(t=>({id:t.id,projectId:p.id,taskId:t.id,milestoneId:'',title:t.title,projectTitle:p.title,date:t.deadline,reminderDays:p.reminderDays,assignees:[...new Set([...taskAssignees(t),...t.steps.filter(s=>!s.done).map(s=>s.assignee)].filter(Boolean))],color:w.profiles.find(v=>v.id===t.assignee)?.color??'#a7c96b',demo:p.demo})),...p.milestones.filter(m=>!m.done).map(m=>({id:p.id+':'+m.id,projectId:p.id,taskId:'',milestoneId:m.id,title:m.title,projectTitle:p.title,date:m.date,reminderDays:p.reminderDays,assignees,color:w.profiles.find(v=>v.id===assignees[0])?.color??'#a7c96b',demo:p.demo}))];});}
 export function upcomingDeadlines(w:Workspace,from=today()){return deadlineEvents(w).filter(e=>daysUntil(e.date,from)<=e.reminderDays).sort((a,b)=>a.date.localeCompare(b.date));}
 export function calendarICS(w:Workspace){
   const esc=(s:string)=>s.replace(/\\/g,'\\\\').replace(/\r\n|\n|\r/g,'\\n').replace(/,/g,'\\,').replace(/;/g,'\\;');

@@ -8,8 +8,11 @@ type Pending={text:string;args:unknown[];full:boolean;then:<T>(ok:(v:Rows|Full)=
 // Chargé à l'exécution seulement, pour que le paquet de développement PGlite
 // n'entre jamais dans le build de production.
 const load=new Function('m','return import(m)') as (m:string)=>Promise<{PGlite:new(dir?:string)=>{query:(t:string,a?:unknown[])=>Promise<{rows:Rows;affectedRows?:number}>;transaction:<T>(fn:(tx:{query:(t:string,a?:unknown[])=>Promise<{rows:Rows;affectedRows?:number}>})=>Promise<T>)=>Promise<T>}}>;
-let pg:Promise<InstanceType<Awaited<ReturnType<typeof load>>['PGlite']>>|undefined;
-const db=()=>pg??=load('@electric-sql/pglite').then(m=>new m.PGlite(process.env.ATELIER_DEMO_DB||'./.atelier-demo-db'));
+// Une seule instance par processus, gardée hors du module : le rechargement à
+// chaud de Next réévalue ce fichier, et deux instances PGlite ouvertes sur le
+// même dossier corrompent la base.
+const held=globalThis as typeof globalThis&{__atelierDemoDb?:Promise<InstanceType<Awaited<ReturnType<typeof load>>['PGlite']>>};
+const db=()=>held.__atelierDemoDb??=load('@electric-sql/pglite').then(m=>new m.PGlite(process.env.ATELIER_DEMO_DB||'./.atelier-demo-db'));
 const shape=(r:{rows:Rows;affectedRows?:number},full:boolean):Rows|Full=>full?{rows:r.rows,rowCount:r.affectedRows??r.rows.length}:r.rows;
 
 // Même forme que le client Neon utilisé par lib/vercel-runtime.ts :

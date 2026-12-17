@@ -1,11 +1,11 @@
 import {readFile,mkdir,writeFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
-import {dirname,resolve} from 'node:path';
+import {dirname,resolve,sep} from 'node:path';
 import {get,put} from '@vercel/blob';
 const manifest=JSON.parse(await readFile(new URL('../asset-manifest.json',import.meta.url),'utf8'));
 const hash=bytes=>createHash('sha1').update(Buffer.from('blob '+bytes.length+'\0')).update(bytes).digest('hex');
 let imported=0;for(let at=0;at<manifest.length;at+=8){await Promise.all(manifest.slice(at,at+8).map(async f=>{
- const destination=resolve('public',f.path);if(!destination.startsWith(resolve('public')+'/'))throw new Error('Invalid asset path');
+ const destination=resolve('public',f.path);if(!destination.startsWith(resolve('public')+sep))throw new Error('Invalid asset path');
  try{const bytes=await readFile(destination);if(hash(bytes)===f.sha)return;}catch{}
  const key='app-assets/'+f.sha;let bytes;const stored=await get(key,{access:'private'});
  if(stored?.statusCode===200)bytes=Buffer.from(await new Response(stored.stream).arrayBuffer());

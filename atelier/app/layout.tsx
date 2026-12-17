@@ -12,6 +12,8 @@ import "./invoice-paper.css";
 import "./profile-multi.css";
 import "./control-center.css";
 import "./radar.css";
+import "./planning.css";
+import "./cockpit.css";
 
 export const metadata: Metadata = {
   title: "Atelier — Explicit Crea",

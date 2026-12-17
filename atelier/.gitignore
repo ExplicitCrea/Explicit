@@ -4,5 +4,5 @@ node_modules/
 .vercel/
 
 # Mode démo local
-.atelier-demo-db/
+.atelier-demo-db*/
 .atelier-demo-files/

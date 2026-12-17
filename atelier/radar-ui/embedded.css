@@ -6,3 +6,7 @@ html[data-theme=light]{--bg:#f4f1e9;--panel:#fffcf6;--panel2:#eee9e1;--line:#d4c
 .radar-export-tools{padding:14px 0}.radar-export-tools .button{width:100%}
 
 html[data-theme=light] .search{background:var(--panel);border-color:var(--line)}html[data-theme=light] .search input{background:transparent;color:var(--ink)}html[data-theme=light] :is(.source-link,.text-link,.extra-filters summary,.rank-arrow,.company-link){color:var(--purple)}html[data-theme=light] :is(.section-header p,.job-card .source-note,.target-card .source-note,.research-date,.mini-note,.fine-print){color:var(--muted)}
+
+/* Dans Atelier, les vues historiques vont droit à l'essentiel : ni slogan ni mode d'emploi. */
+.sidebar>.eyebrow,.sidebar>h1,.sidebar>.intro,.sidebar-note,.section-header .eyebrow,.section-header p,.map-top .eyebrow,.map-footer span:last-child{display:none!important}
+.section-header{margin-bottom:14px;align-items:center}.section-header h2,.map-top h2{font:600 22px/1.2 var(--display);letter-spacing:-.4px;margin:0}

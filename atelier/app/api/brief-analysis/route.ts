@@ -4,6 +4,7 @@ import {accountContext,requireEditor,AccessError} from '../../../lib/agencies';
 import {boundedBody,validateFileBytes} from '../../../lib/project-files';
 import {SCENE_ANALYSIS_INSTRUCTIONS,sceneAnalysisJSON,validateSceneAnalysis} from '../../../lib/brief-analysis';
 import {ZodError} from 'zod';
+import {agentLastSeen} from '../../../lib/quick-access';
 export const dynamic='force-dynamic';export const maxDuration=300;
 async function providerFailure(response:Response,fallback:string){
  let code='';try{const data:any=await response.json();code=String(data.error?.code||data.error?.type||'');}catch{}
@@ -11,9 +12,12 @@ async function providerFailure(response:Response,fallback:string){
  if(response.status===429)return new AccessError('Le service IA reçoit trop de demandes. Réessaie dans quelques instants.',429);
  return new AccessError(fallback,502);
 }
-export async function GET(request:Request){try{const user=await apiUser(request);await accountContext(user,new URL(request.url).searchParams.get('agency'));return Response.json({configured:!!env.OPENAI_API_KEY},{headers:noStore});}catch(e){return apiFailure(e);}}
+export async function GET(request:Request){try{const user=await apiUser(request);const ctx=await accountContext(user,new URL(request.url).searchParams.get('agency'));const claude=(await agentLastSeen(ctx.agency.id)).keys>0;return Response.json({configured:!!env.OPENAI_API_KEY&&!claude,claude},{headers:noStore});}catch(e){return apiFailure(e);}}
 export async function POST(request:Request){let providerFile='';const key=env.OPENAI_API_KEY;
- try{const user=await apiUser(request,true);const q=new URL(request.url).searchParams;const ctx=await accountContext(user,q.get('agency'));requireEditor(ctx);if(!key)throw new AccessError('L’analyse IA par scène doit être activée par le propriétaire d’Atelier. Aucun découpage par page n’a été ajouté.',503);
+ try{const user=await apiUser(request,true);const q=new URL(request.url).searchParams;const ctx=await accountContext(user,q.get('agency'));requireEditor(ctx);
+ // Claude branché : l'analyse passe par l'abonnement de l'équipe, jamais par une API facturée au jeton.
+ if((await agentLastSeen(ctx.agency.id)).keys>0)throw new AccessError('L’analyse passe par Claude, sur l’abonnement de l’équipe.',409);
+ if(!key)throw new AccessError('L’analyse IA par scène doit être activée par le propriétaire d’Atelier. Aucun découpage par page n’a été ajouté.',503);
  const project=q.get('project');if(!project||project.length>180)throw new AccessError('Projet invalide.',400);if(!env.DB)throw new AccessError('Sauvegarde indisponible.',503);const row=await env.DB.prepare('SELECT content FROM studio_workspaces WHERE user_id=?').bind(ctx.agency.workspace_key).first<{content:string}>();if(!row||!JSON.parse(row.content).projects?.some((p:{id:string})=>p.id===project))throw new AccessError('Enregistre le projet avant l’analyse du PDF.',404);
  const pageCount=Number(request.headers.get('x-pdf-pages'));if(!Number.isInteger(pageCount)||pageCount<1||pageCount>120)throw new AccessError('Nombre de pages invalide.',400);
  const body=await request.json();if(typeof body.fileId!=='string')throw new AccessError('PDF manquant.',400);const fileRow=await env.DB.prepare('SELECT object_key FROM atelier_project_files WHERE id=? AND agency_id=? AND project_id=? AND kind=?').bind(body.fileId,ctx.agency.id,project,'pdf').first<{object_key:string}>();if(!fileRow)throw new AccessError('PDF introuvable.',404);const object=await env.BUCKET.get(fileRow.object_key);if(!object)throw new AccessError('PDF introuvable.',404);const bytes=await boundedBody(new Request('https://files.local',{method:'POST',body:object.body,duplex:'half'} as RequestInit),25*1024*1024);validateFileBytes(bytes,'application/pdf','pdf');

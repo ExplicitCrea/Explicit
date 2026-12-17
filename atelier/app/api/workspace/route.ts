@@ -20,7 +20,7 @@ export async function PUT(request:Request) {
     const body=await request.text();
     if(body.length>6000000) return Response.json({error:'Ton studio dépasse la taille autorisée.'},{status:413,headers:noStore});
     const data=JSON.parse(body);
-    if([1,2,3,4,5,6].includes(data.workspace?.version))return Response.json({error:'Atelier a évolué. Exporte tes changements locaux, puis actualise la page pour charger la nouvelle version.'},{status:409,headers:noStore});
+    if([1,2,3,4,5,6,7].includes(data.workspace?.version))return Response.json({error:'Atelier a évolué. Exporte tes changements locaux, puis actualise la page pour charger la nouvelle version.'},{status:409,headers:noStore});
     const parsed=workspaceSchema.safeParse(data.workspace);
     if(!parsed.success||!Number.isInteger(data.revision)||data.revision<0) return Response.json({error:'Données invalides. Exporte une copie puis vérifie les champs saisis.'},{status:400,headers:noStore});
     const saved=await saveWorkspace(context.agency.workspace_key,parsed.data,data.revision);
